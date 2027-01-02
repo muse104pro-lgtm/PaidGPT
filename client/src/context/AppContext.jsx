@@ -4,12 +4,13 @@ import {dummyChats,dummyUserData}from'../assets/assets'
 
 const AppContext = createContext()
 
-// Demo-only costs. Real billing will replace these when a backend exists.
 export const CHAT_COST = 1
 export const IMAGE_COST = 5
 export const STARTING_CREDITS = 20
 
-export const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:5000'
+// Same-origin by default (Vite proxy in dev), override with VITE_SERVER_URL.
+export const API_BASE = import.meta.env.VITE_SERVER_URL || ''
+export const SERVER_URL = API_BASE
 
 // Day 5: one clear Roman/English message for every server problem.
 export const friendlyErrorMessage = (status, serverMessage) => {
@@ -56,17 +57,20 @@ export const AppContextProvider = ({children}) => {
         const saved = parseInt(localStorage.getItem('paidgpt_credits'), 10)
         return Number.isFinite(saved) ? saved : STARTING_CREDITS
     })
+    const [generatedImages, setGeneratedImages] = useState(() => {
+        const saved = loadJson('paidgpt_generated_images', [])
+        return Array.isArray(saved) ? saved : []
+    })
     const [creditsLoading, setCreditsLoading] = useState(true)
     const [serverOnline, setServerOnline] = useState(null)
 
     const userId = user && user._id ? String(user._id) : 'demo-user'
 
-    // Day 5: server credits are the source of truth. Sync on load and
-    // after every request that returns creditsRemaining.
+    // Day 5: server credits are the source of truth.
     const syncCreditsFromServer = useCallback(async () => {
         setCreditsLoading(true)
         try {
-            const res = await fetch(`${SERVER_URL}/api/credits?userId=${encodeURIComponent(userId)}`)
+            const res = await fetch(`${API_BASE}/api/credits?userId=${encodeURIComponent(userId)}`)
             if (!res.ok) throw new Error('credits sync failed')
             const data = await res.json()
             if (typeof data.creditsRemaining === 'number') {
@@ -82,17 +86,11 @@ export const AppContextProvider = ({children}) => {
         }
     }, [userId])
 
-    useEffect(() => {
-        syncCreditsFromServer()
-    }, [syncCreditsFromServer])
+    useEffect(() => { syncCreditsFromServer() }, [syncCreditsFromServer])
 
     useEffect(() => {
         const savedUser = loadJson('paidgpt_user', null)
-        if (savedUser && typeof savedUser === 'object') {
-            setUser(savedUser)
-        } else {
-            setUser(dummyUserData)
-        }
+        setUser(savedUser && typeof savedUser === 'object' ? savedUser : dummyUserData)
     }, [])
 
     useEffect(() => {
@@ -100,26 +98,50 @@ export const AppContextProvider = ({children}) => {
         localStorage.setItem('theme', theme)
     }, [theme])
 
-    useEffect(() => {
-        saveJson('paidgpt_chats', chats)
-    }, [chats])
-
+    useEffect(() => { saveJson('paidgpt_chats', chats) }, [chats])
+    useEffect(() => { saveJson('paidgpt_generated_images', generatedImages) }, [generatedImages])
     useEffect(() => {
         try { localStorage.setItem('paidgpt_credits', String(credits)) } catch { /* in-memory demo */ }
     }, [credits])
+    useEffect(() => {
+        setSelectedChat((prev) => {
+            if (!prev) return prev
+            const fresh = chats.find((c) => c._id === prev._id)
+            return fresh || prev
+        })
+    }, [chats])
 
-    const createNewChat = () => {
+    const fetchUser = () => {}
+    const fetchUserChats = () => {}
+    const loadUserChats = fetchUserChats
+    const fetchChats = fetchUserChats
+
+    const spendCredits = (cost) => {
+        if (credits < cost) return false
+        setCredits((prev) => Math.max(0, prev - cost))
+        return true
+    }
+    const resetDemoCredits = () => setCredits(STARTING_CREDITS)
+
+    const createChat = (title = 'New Chat') => {
         const newChat = {
             _id: `chat_${Date.now()}`,
-            userId: userId,
-            name: "New Chat",
+            userId,
+            name: title,
             messages: [],
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
         }
         setChats((prev) => [newChat, ...prev])
         setSelectedChat(newChat)
+        navigate('/')
         return newChat
+    }
+    const createNewChat = () => createChat()
+
+    const deleteChat = (id) => {
+        setChats((prev) => prev.filter((c) => c._id !== id))
+        setSelectedChat((prev) => (prev && prev._id === id ? null : prev))
     }
 
     const updateChatMessages = (chatId, messages) => {
@@ -131,14 +153,25 @@ export const AppContextProvider = ({children}) => {
         } : chat))
     }
 
-    const loadUserChats = () => {}
-    const fetchChats = loadUserChats
+    const addGeneratedImage = (url, prompt) => {
+        setGeneratedImages((prev) => [{
+            _id: `img_${Date.now()}`,
+            url,
+            prompt,
+            createdAt: new Date().toISOString(),
+        }, ...prev])
+    }
+    const deleteGeneratedImage = (id) => {
+        setGeneratedImages((prev) => prev.filter((img) => img._id !== id))
+    }
 
     const value = {
         user, setUser, chats, setChats, selectedChat, setSelectedChat,
         theme, setTheme, credits, setCredits, navigate,
-        creditsLoading, serverOnline, setServerOnline,
-        syncCreditsFromServer, createNewChat, updateChatMessages,
+        creditsLoading, serverOnline, setServerOnline, syncCreditsFromServer,
+        generatedImages, setGeneratedImages, fetchUser, fetchUserChats,
+        spendCredits, resetDemoCredits, createChat, createNewChat,
+        deleteChat, updateChatMessages, addGeneratedImage, deleteGeneratedImage,
         loadUserChats, fetchChats,
     }
 
