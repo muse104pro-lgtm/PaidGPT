@@ -127,3 +127,43 @@ npm run dev
 ```
 
 Open http://localhost:5173, send a chat message or switch to image mode and generate an image. If you stop the server, the UI shows the offline error and the demo fallback note instead of failing silently.
+---
+
+## Day 4: Real AI server
+
+The server now lives at `server/server.js` (the old nested `server/server.js/server.js` was removed). It calls a real AI provider for chat and image generation, but the API key is read **only** from the server environment - never hardcode a real key in code, and never put it in the frontend.
+
+### How the server behaves
+
+- `GET /api/health` returns `{ ok: true, demoMode }`.
+- `POST /api/chat` with `{ message }` returns `{ reply, creditsRemaining, demoMode }`.
+- `POST /api/image` with `{ prompt, style, size }` returns `{ imageUrl, creditsRemaining, demoMode }`.
+- Credits are kept **on the server** (in memory, per user/IP): 20 starting credits, 1 per chat, 5 per image. Out of credits returns HTTP 402 with `{ error, creditsRemaining }`. Credits are only spent after a successful reply/image.
+- Errors return JSON `{ error }` (400 validation, 402 credits, 502/504 provider problems, 404 unknown route). Provider details are logged on the server only.
+- **Demo mode:** if `OPENAI_API_KEY` is empty, the server still runs and returns demo chat replies and placeholder image URLs, so the app works without a key.
+- No database and no login were added in this step; the frontend theme/design is unchanged.
+
+### Using a real key (Ali - do this locally, never commit it)
+
+1. Open your AI provider dashboard and create an API key.
+2. In the `server/` folder, copy the template and fill in your own key:
+
+```bash
+cd server
+cp .env.example .env
+```
+
+3. Edit `server/.env` and set `OPENAI_API_KEY=your-real-key-here` (keep `PORT=5000` and `CLIENT_ORIGIN=http://localhost:5173`).
+4. Make sure `server/.env` stays uncommitted - it is covered by `.gitignore`. Never paste the real key into chat, code, or a commit.
+5. Install and start the server, then check health shows `demoMode: false`:
+
+```bash
+cd server
+npm install
+npm run dev
+# check: http://localhost:5000/api/health  ->  { "ok": true, "demoMode": false }
+```
+
+6. Start the frontend in a second terminal (`cd client && npm run dev`) and use chat/image mode as before. Optional: set `OPENAI_MODEL` or `OPENAI_IMAGE_MODEL` in `server/.env` to change models.
+
+If you leave `OPENAI_API_KEY` blank, restart the server and it runs in demo mode instead.
