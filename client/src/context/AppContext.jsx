@@ -153,12 +153,12 @@ export const AppContextProvider = ({children}) => {
         } : chat))
     }
 
-    const addGeneratedImage = (url, prompt) => {
+    const addGeneratedImage = (input, prompt = '', style = 'Gradient', size = 'Square') => { const obj = input && typeof input === 'object' ? input : null; const url = obj ? (obj.image ?? obj.url ?? '') : input;
         setGeneratedImages((prev) => [{
-            _id: `img_${Date.now()}`,
+            _id: obj?.id ?? ('img_' + Date.now()), id: obj?.id ?? ('img_' + Date.now()), image: url,
             url,
-            prompt,
-            createdAt: new Date().toISOString(),
+            prompt: obj?.prompt ?? prompt, style: obj?.style ?? style, size: obj?.size ?? size,
+            createdAt: obj?.createdAt ?? new Date().toISOString(),
         }, ...prev])
     }
     const deleteGeneratedImage = (id) => {
