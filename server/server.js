@@ -201,7 +201,7 @@ app.use((err, req, res, next) => {
   const status = err && Number.isInteger(err.status) ? err.status : 500;
   if (status >= 500) console.error('Server error:', err && err.message ? err.message : err);
   return res.status(status).json({
-    error: status >= 500 ? 'Something went wrong. Please try again.' : err.message || 'Request failed.', code: err.code || (status === 401 ? 'invalid_api_key' : status === 402 ? 'insufficient_credits' : status === 429 ? 'rate_limited' : 'request_failed'),
+    error: status >= 500 ? 'Something went wrong. Please try again.' : err.message || 'Request failed.', code: err.code || 'request_failed', code: err.code || (status === 401 ? 'invalid_api_key' : status === 402 ? 'insufficient_credits' : status === 429 ? 'rate_limited' : 'request_failed'), code: err.code || (status === 401 ? 'invalid_api_key' : status === 402 ? 'insufficient_credits' : status === 429 ? 'rate_limited' : 'request_failed'),
   });
 });
 
