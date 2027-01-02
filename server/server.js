@@ -81,7 +81,7 @@ async function callOpenAI(path, payload) {
       const detail = (data && data.error && data.error.message) || `HTTP ${response.status}`;
       console.error(`OpenAI request failed (${path}): ${detail}`);
       const err = new Error('AI provider request failed. Please try again.');
-      err.status = 502;
+      err.status = (response.status === 401 || response.status === 403) ? 401 : response.status === 402 ? 402 : response.status === 429 ? 429 : 502; err.code = err.status === 401 ? 'invalid_api_key' : err.status === 402 ? 'insufficient_credits' : err.status === 429 ? 'rate_limited' : 'upstream_error'; if (err.status === 401) err.message = 'Invalid API key on the server. Set a valid OPENAI_API_KEY, then try again.'; if (err.status === 402) err.message = 'Not enough credits. Please add more credits to continue.';
       throw err;
     }
     return data;
@@ -107,7 +107,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.get('/api/credits', (req, res) => {
-  const key = cleanText(req.query.userId, 128) || req.ip || 'guest';
+  const key = cleanText(req.query.userId || req.get('x-user-id') || req.get('x-userid'), 128) || req.ip || 'guest';
   res.json({ creditsRemaining: getCredits(key), demoMode });
 });
 
@@ -201,7 +201,7 @@ app.use((err, req, res, next) => {
   const status = err && Number.isInteger(err.status) ? err.status : 500;
   if (status >= 500) console.error('Server error:', err && err.message ? err.message : err);
   return res.status(status).json({
-    error: status >= 500 ? 'Something went wrong. Please try again.' : err.message || 'Request failed.',
+    error: status >= 500 ? 'Something went wrong. Please try again.' : err.message || 'Request failed.', code: err.code || (status === 401 ? 'invalid_api_key' : status === 402 ? 'insufficient_credits' : status === 429 ? 'rate_limited' : 'request_failed'),
   });
 });
 
