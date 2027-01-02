@@ -88,7 +88,7 @@ const Chatbox = () => {
                 return;
             }
             setServerOnline(true);
-            if (!data.demo) spendCredits(cost);
+            if (typeof data.creditsRemaining !== 'number' && !data.demo) spendCredits(cost);
             let content;
             if (isImage) {
                 content = data.imageUrl || data.image || data.url || placeholderImage(text, style, size);
