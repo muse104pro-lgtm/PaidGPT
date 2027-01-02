@@ -1,37 +1,49 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap');
 
+
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 *{
-  font-family: "Outfit", sans-serif;
+    font-family: "Outfit", sans-serif;
 }
 
 @theme{
-  --color-primary: #E6CCFF;
+    --color-primary: #E6CCFF;
 }
 
 ::-webkit-scrollbar{
-  display: none;
+    display: none;
 }
 
 .reset-tw :not(pre):not(code){
-  all: revert;
+    all: revert;
 }
 
 .loader div:nth-child(2){
-  animation-delay: 0.2s;
+    animation-delay: 0.2s;
 }
+
 .loader div:nth-child(2){
-  animation-delay: 0.4s;
+    animation-delay: 0.4s;
 }
 
 /* Frontend polish: prevent horizontal overflow and keep focus visible. */
-html, body, #root { max-width: 100%; overflow-x: hidden; }
-img { max-width: 100%; }
-:focus-visible { outline: 2px solid #a855f7; outline-offset: 2px; }
+html, body, #root{max-width:100%;overflow-x:hidden;}
+img{max-width:100%;}
+:focus-visible{outline:2px solid #a855f7;outline-offset:2px;}
 
-
-
-
+/* Day 5 mobile fixes: 16px inputs (no iOS zoom), wrapping toolbars, no horizontal overflow. */
+html, body, #root{max-width:100vw;overflow-x:hidden;}
+body{min-width:0;overflow-x:hidden;}
+*, *::before, *::after{box-sizing:border-box;}
+img, video, canvas, svg{max-width:100%;height:auto;}
+@media (max-width: 768px){
+    input, textarea, select{font-size:16px !important;line-height:1.4;max-width:100%;}
+    /* Toolbars and action rows wrap instead of overflowing on small screens. */
+    div:has(> button), form:has(> button), div:has(> input){flex-wrap:wrap;min-width:0;}
+    button{flex-wrap:wrap;}
+    pre{max-width:100vw;overflow-x:auto;}
+    p, h1, h2, h3, h4, span, div{min-width:0;overflow-wrap:break-word;}
+}
